@@ -23,7 +23,7 @@
     Version="{Version}"
     ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>Ded</DisplayName>
+    <DisplayName>Ded Editor</DisplayName>
     <PublisherDisplayName>{PublisherDisplayName}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <!-- Share settings, extensions and caches with the CLI and with installer builds. -->
@@ -43,7 +43,7 @@
   <Applications>
     <Application Id="Ded" Executable="Zed.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="Ded"
+        DisplayName="Ded Editor"
         Description="Ded code editor"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
