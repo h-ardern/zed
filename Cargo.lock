@@ -1362,6 +1362,7 @@ dependencies = [
  "tempfile",
  "util",
  "which",
+ "windows 0.62.2",
  "workspace",
  "zlog",
 ]

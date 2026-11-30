@@ -280,10 +280,7 @@ pub fn init(client: Arc<Client>, cx: &mut App) {
             .map(|channel| channel.poll_for_updates())
             .unwrap_or(false);
 
-        if option_env!("ZED_UPDATE_EXPLANATION").is_none()
-            && env::var("ZED_UPDATE_EXPLANATION").is_err()
-            && poll_for_updates
-        {
+        if update_explanation().is_none() && poll_for_updates {
             let mut update_subscription = AutoUpdateSetting::get_global(cx)
                 .0
                 .then(|| updater.start_polling(cx));
@@ -305,14 +302,45 @@ pub fn init(client: Arc<Client>, cx: &mut App) {
     cx.set_global(GlobalAutoUpdate(Some(auto_updater)));
 }
 
-pub fn check(_: &Check, window: &mut Window, cx: &mut App) {
-    if let Some(message) = option_env!("ZED_UPDATE_EXPLANATION")
+fn update_explanation() -> Option<String> {
+    option_env!("ZED_UPDATE_EXPLANATION")
         .map(ToOwned::to_owned)
         .or_else(|| env::var("ZED_UPDATE_EXPLANATION").ok())
-    {
+        .or_else(|| {
+            is_store_package().then(|| "Ded is updated by the Microsoft Store.".to_string())
+        })
+}
+
+/// The Microsoft Store build is the same binary as the installer build, so it
+/// can only tell that the Store manages its updates by checking at runtime
+/// whether it is running from an MSIX package.
+#[cfg(target_os = "windows")]
+fn is_store_package() -> bool {
+    use windows::Win32::Foundation::{APPMODEL_ERROR_NO_PACKAGE, ERROR_INSUFFICIENT_BUFFER};
+    use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
+
+    let mut package_full_name_length = 0;
+    let result = unsafe { GetCurrentPackageFullName(&mut package_full_name_length, None) };
+    if result == ERROR_INSUFFICIENT_BUFFER {
+        true
+    } else if result == APPMODEL_ERROR_NO_PACKAGE {
+        false
+    } else {
+        log::warn!("failed to determine whether Ded is running from a package: {result:?}");
+        false
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn is_store_package() -> bool {
+    false
+}
+
+pub fn check(_: &Check, window: &mut Window, cx: &mut App) {
+    if let Some(message) = update_explanation() {
         drop(window.prompt(
             gpui::PromptLevel::Info,
-            "Zed was installed via a package manager.",
+            "Updates are managed outside Ded.",
             Some(&message),
             &["OK"],
             cx,

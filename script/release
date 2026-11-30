@@ -4,6 +4,7 @@
 #
 #   script/release [--version X.Y.Z | --bump patch|minor|major]
 #   script/release --resume vX.Y.Z
+#   script/release --winget vX.Y.Z
 #
 # A release bumps the version in crates/zed/Cargo.toml, commits and tags it on
 # main, and pushes both. Pushing the tag starts the Windows build on GitHub
@@ -15,6 +16,14 @@
 #
 # --resume redoes the build and publish steps for a tag that is already pushed,
 # e.g. after the terminal was closed or a build failed.
+#
+# After publishing, the Windows installer is submitted to winget as
+# HenryArdern.Ded with komac (https://github.com/russellbanks/Komac).
+# --winget only redoes that submission for an existing release.
+#
+# When the Windows build also produced a Microsoft Store MSIX, it is submitted
+# with msstore if that CLI is installed and STORE_PRODUCT_ID is set; otherwise
+# the manual Partner Center steps are printed.
 
 set -euo pipefail
 
@@ -23,6 +32,8 @@ cd "$(dirname "$0")/.."
 version=""
 bump="patch"
 resume_tag=""
+winget_tag=""
+winget_package="HenryArdern.Ded"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -38,8 +49,12 @@ while [[ $# -gt 0 ]]; do
             resume_tag="${2:?--resume needs a tag such as v0.1.0}"
             shift 2
             ;;
+        --winget)
+            winget_tag="${2:?--winget needs a tag such as v0.1.0}"
+            shift 2
+            ;;
         *)
-            echo "Usage: $0 [--version X.Y.Z | --bump patch|minor|major] | --resume vX.Y.Z" >&2
+            echo "Usage: $0 [--version X.Y.Z | --bump patch|minor|major] | --resume vX.Y.Z | --winget vX.Y.Z" >&2
             exit 1
             ;;
     esac
@@ -129,7 +144,9 @@ build_linux() {
     echo "stable" >"$channel_file"
 
     echo "Building the Linux release tarball (stable channel)..."
-    ./script/bundle-linux --skip-sentry
+    # Without this the built-in updater would poll zed.dev and replace Ded with Zed.
+    ZED_UPDATE_EXPLANATION="Download new Ded releases from https://github.com/$repository/releases" \
+        ./script/bundle-linux --skip-sentry
 
     git checkout -- "$channel_file"
     trap - EXIT
@@ -147,6 +164,12 @@ fetch_windows() {
     installer="$(find "$windows_dir" -type f -name '*.exe' | head -n 1)"
     [[ -n "$installer" ]] || fail "the Windows build produced no installer"
     mv "$installer" "$release_dir/Ded-${tag}-windows-x86_64.exe"
+
+    # Only built when the STORE_* repository variables are set.
+    msix="$(find "$windows_dir" -type f -name '*.msix' | head -n 1)"
+    if [[ -n "$msix" ]]; then
+        mv "$msix" "$release_dir/Ded-${tag}-x86_64.msix"
+    fi
     rm -rf "$windows_dir"
 }
 
@@ -166,6 +189,53 @@ publish() {
     echo "Released: $(gh release view "$tag" --repo "$repository" --json url --jq .url)"
 }
 
+publish_winget() {
+    local installer_url="https://github.com/$repository/releases/download/$tag/Ded-${tag}-windows-x86_64.exe"
+    local command=(komac update "$winget_package" --version "${tag#v}" --urls "$installer_url" --submit)
+
+    if ! command -v komac >/dev/null 2>&1; then
+        echo
+        echo "komac is not installed, so $tag was not submitted to winget. Install it, then run:"
+        echo "  make winget TAG=$tag"
+        return
+    fi
+
+    echo "Submitting $tag to winget as $winget_package..."
+    # The release is already public, so a winget failure must not fail the release.
+    if ! GITHUB_TOKEN="$(gh auth token)" "${command[@]}"; then
+        echo
+        echo "warning: the winget submission failed. Retry with: make winget TAG=$tag" >&2
+    fi
+}
+
+# The MSIX is not attached to the GitHub release: it is unsigned until the
+# Store certifies it, so it would not install from there.
+publish_store() {
+    local msix="$1/Ded-${tag}-x86_64.msix"
+    [[ -f "$msix" ]] || return 0
+
+    if command -v msstore >/dev/null 2>&1 && [[ -n "${STORE_PRODUCT_ID:-}" ]]; then
+        echo "Submitting $tag to the Microsoft Store..."
+        if msstore publish --inputFile "$msix" --appId "$STORE_PRODUCT_ID"; then
+            return
+        fi
+        echo "warning: the Microsoft Store submission failed; submit it by hand instead." >&2
+    fi
+
+    echo
+    echo "Submit the Microsoft Store package by hand:"
+    echo "  1. Open your app in Partner Center (https://partner.microsoft.com/dashboard) and start a new submission."
+    echo "  2. Under Packages, upload: $msix"
+    echo "  3. Submit for certification."
+}
+
+if [[ -n "$winget_tag" ]]; then
+    tag="$winget_tag"
+    gh release view "$tag" --repo "$repository" >/dev/null 2>&1 || fail "there is no GitHub release for $tag"
+    publish_winget
+    exit 0
+fi
+
 if [[ -n "$resume_tag" ]]; then
     tag="$resume_tag"
     git rev-parse -q --verify "refs/tags/$tag" >/dev/null || git fetch --quiet --tags origin
@@ -182,3 +252,5 @@ mkdir -p "$release_dir"
 build_linux "$release_dir"
 fetch_windows "$release_dir"
 publish "$release_dir"
+publish_winget
+publish_store "$release_dir"

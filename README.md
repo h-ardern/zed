@@ -11,11 +11,14 @@ Welcome to Zed, a high-performance, multiplayer code editor from the creators of
 
 ### Installation
 
-On macOS, Linux, and Windows you can [download Zed directly](https://zed.dev/download) or install Zed via your local package manager ([macOS](https://zed.dev/docs/installation#macos)/[Linux](https://zed.dev/docs/linux#installing-via-a-package-manager)/[Windows](https://zed.dev/docs/windows#package-managers)).
+Download Ded for Linux and Windows from the [releases page](https://github.com/h-ardern/zed/releases).
 
-Other platforms are not yet available:
+On Windows you can also install and update it with winget:
 
-- Web ([tracking discussion](https://github.com/zed-industries/zed/discussions/26195))
+```
+winget install HenryArdern.Ded
+winget upgrade HenryArdern.Ded
+```
 
 ### Developing Zed
 

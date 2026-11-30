@@ -44,7 +44,7 @@ struct ExplorerCommandInjector;
 impl IExplorerCommand_Impl for ExplorerCommandInjector_Impl {
     fn GetTitle(&self, _: Ref<IShellItemArray>) -> Result<windows_core::PWSTR> {
         let command_description =
-            retrieve_command_description().unwrap_or(HSTRING::from("Open with Zed"));
+            retrieve_command_description().unwrap_or(HSTRING::from("Open with Ded"));
         unsafe { SHStrDupW(&command_description) }
     }
 
@@ -128,7 +128,7 @@ impl IClassFactory_Impl for ExplorerCommandInjectorFactory_Impl {
 }
 
 const MODULE_ID: GUID = cfg_select! {
-    feature = "stable" => { GUID::from_u128(0x6a1f6b13_3b82_48a1_9e06_7bb0a6d0bffd) },
+    feature = "stable" => { GUID::from_u128(0x2bdb6a10_c289_44b0_a60a_8009939accf1) },
     feature = "preview" => { GUID::from_u128(0xaf8e85ea_fb20_4db2_93cf_56513c1ec697) },
     feature = "nightly" => { GUID::from_u128(0x266f2cfe_1653_42af_b55c_fe3590c83871) },
     _ => { GUID::from_u128(0x685f4d49_6718_4c55_b271_ebb5c6a48d6f) },
@@ -180,7 +180,7 @@ fn get_zed_exe_path() -> Option<String> {
 #[inline]
 fn retrieve_command_description() -> Result<HSTRING> {
     const REG_PATH: &str = cfg_select! {
-        feature = "stable" => { r#"Software\Classes\ZedContextMenu"# },
+        feature = "stable" => { r#"Software\Classes\DedContextMenu"# },
         feature = "preview" => { r#"Software\Classes\ZedPreviewContextMenu"# },
         feature = "nightly" => { r#"Software\Classes\ZedNightlyContextMenu"# },
         _ => { r#"Software\Classes\ZedDevContextMenu"# },

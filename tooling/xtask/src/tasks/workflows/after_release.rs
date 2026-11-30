@@ -193,6 +193,7 @@ echo "PACKAGE_NAME=$PACKAGE_NAME" >> $env:GITHUB_OUTPUT
 
     named::job(
         Job::default()
+            .with_repository_owner_guard()
             .runs_on(runners::WINDOWS_DEFAULT)
             .add_step(sync_winget_pkgs_fork())
             .add_step(set_package_name)

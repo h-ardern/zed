@@ -269,6 +269,59 @@ function CollectFiles {
     }
 }
 
+# Packs the Microsoft Store MSIX. It is left unsigned because the Store signs
+# it during certification. Only runs when the Partner Center product identity
+# is provided (STORE_IDENTITY_NAME, STORE_PUBLISHER, STORE_PUBLISHER_DISPLAY_NAME).
+function MakeMsix {
+    if (-not $env:STORE_IDENTITY_NAME) {
+        Write-Output "STORE_IDENTITY_NAME is not set; skipping the Microsoft Store MSIX."
+        return
+    }
+    if ($channel -ne "stable" -or $Architecture -ne "x86_64") {
+        Write-Output "The Microsoft Store MSIX is only built for stable x86_64; skipping."
+        return
+    }
+    foreach ($name in @("STORE_PUBLISHER", "STORE_PUBLISHER_DISPLAY_NAME")) {
+        if (-not (Get-Item -Path "Env:$name" -ErrorAction SilentlyContinue)) {
+            throw "$name must be set alongside STORE_IDENTITY_NAME"
+        }
+    }
+
+    $msixDir = "$innoDir\msix_layout"
+    if (Test-Path "$msixDir") {
+        Remove-Item -Path "$msixDir" -Recurse -Force
+    }
+    New-Item -Path "$msixDir\bin" -ItemType Directory -Force
+    New-Item -Path "$msixDir\appx" -ItemType Directory -Force
+    New-Item -Path "$msixDir\x64" -ItemType Directory -Force
+
+    Copy-Item -Path "$innoDir\Zed.exe" -Destination "$msixDir\Zed.exe" -Force
+    Copy-Item -Path "$innoDir\bin\zed.exe" -Destination "$msixDir\bin\zed.exe" -Force
+    Copy-Item -Path "$innoDir\conpty.dll" -Destination "$msixDir\conpty.dll" -Force
+    Copy-Item -Path "$innoDir\amd_ags_x64.dll" -Destination "$msixDir\amd_ags_x64.dll" -Force
+    Copy-Item -Path "$innoDir\x64\OpenConsole.exe" -Destination "$msixDir\x64\OpenConsole.exe" -Force
+    # The context menu DLL finds Zed.exe in the parent of its own folder.
+    Copy-Item -Path "$innoDir\appx\zed_explorer_command_injector.dll" -Destination "$msixDir\appx\zed_explorer_command_injector.dll" -Force
+    Copy-Item -Path "$innoDir\msix\Assets" -Destination "$msixDir\Assets" -Recurse -Force
+
+    $manifest = Get-Content -Path "$innoDir\msix\AppxManifest.xml" -Raw
+    $manifest = $manifest.Replace("{IdentityName}", [Security.SecurityElement]::Escape($env:STORE_IDENTITY_NAME))
+    $manifest = $manifest.Replace("{Publisher}", [Security.SecurityElement]::Escape($env:STORE_PUBLISHER))
+    $manifest = $manifest.Replace("{PublisherDisplayName}", [Security.SecurityElement]::Escape($env:STORE_PUBLISHER_DISPLAY_NAME))
+    # The Store requires the fourth version component to be 0.
+    $manifest = $manifest.Replace("{Version}", "$env:RELEASE_VERSION.0")
+    Set-Content -Path "$msixDir\AppxManifest.xml" -Value $manifest -Encoding utf8
+
+    $sdk = "C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64"
+    $env:Path += ';' + $sdk
+    $msixPath = "$env:ZED_WORKSPACE\target\Ded-$Architecture.msix"
+    makeAppx.exe pack /d "$msixDir" /p "$msixPath" /o
+    if ($LASTEXITCODE -ne 0) {
+        throw "makeappx failed to pack the MSIX"
+    }
+    Write-Output "Microsoft Store MSIX: $msixPath"
+}
+
 function BuildInstaller {
     $issFilePath = "$innoDir\zed.iss"
     switch ($channel) {
@@ -285,7 +338,7 @@ function BuildInstaller {
             $regValueName = "Ded"
             $appUserId = "Ded.Ded"
             $appShellNameShort = "D&ed"
-            $appAppxFullName = "ZedIndustries.Zed_1.0.0.0_neutral__japxn1gcva8rg"
+            $appAppxFullName = "HenryArdern.Ded.ContextMenu_1.0.0.0_neutral__c283f88pj75xe"
         }
         "preview" {
             $appId = "{{154DB906-EC87-492B-A6D6-2A167DA09A85}"
@@ -403,6 +456,7 @@ DownloadAMDGpuServices
 DownloadConpty
 CollectFiles
 BuildInstaller
+MakeMsix
 
 if($env:CI) {
     UploadToSentry

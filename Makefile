@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help deps linux install run test windows release release-resume
+.PHONY: help deps linux install run test windows release release-resume winget
 
 help: ## List available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-15s %s\n", $$1, $$2}'
@@ -28,3 +28,6 @@ release: ## Publish a GitHub release (VERSION=X.Y.Z, or BUMP=patch|minor|major; 
 
 release-resume: ## Finish building and publishing an already-pushed release (TAG=vX.Y.Z)
 	./script/release --resume $(TAG)
+
+winget: ## Submit a published release to winget as HenryArdern.Ded (TAG=vX.Y.Z)
+	./script/release --winget $(TAG)
