@@ -302,13 +302,13 @@ pub fn init(client: Arc<Client>, cx: &mut App) {
     cx.set_global(GlobalAutoUpdate(Some(auto_updater)));
 }
 
+// The Store check comes first because the Store package contains the same
+// binary as the GitHub installer, which has its own explanation compiled in.
 fn update_explanation() -> Option<String> {
-    option_env!("ZED_UPDATE_EXPLANATION")
-        .map(ToOwned::to_owned)
+    is_store_package()
+        .then(|| "Update Ded with: winget upgrade 9NTS9ZRCB3ZJ".to_string())
+        .or_else(|| option_env!("ZED_UPDATE_EXPLANATION").map(ToOwned::to_owned))
         .or_else(|| env::var("ZED_UPDATE_EXPLANATION").ok())
-        .or_else(|| {
-            is_store_package().then(|| "Ded is updated by the Microsoft Store.".to_string())
-        })
 }
 
 /// The Microsoft Store build is the same binary as the installer build, so it

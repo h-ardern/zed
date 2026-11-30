@@ -13,11 +13,11 @@ Welcome to Zed, a high-performance, multiplayer code editor from the creators of
 
 Download Ded for Linux and Windows from the [releases page](https://github.com/h-ardern/zed/releases).
 
-On Windows you can also install and update it with winget:
+On Windows you can also install and update a Microsoft-signed build with winget:
 
 ```
-winget install HenryArdern.Ded
-winget upgrade HenryArdern.Ded
+winget install 9NTS9ZRCB3ZJ -s msstore
+winget upgrade 9NTS9ZRCB3ZJ
 ```
 
 ### Developing Zed

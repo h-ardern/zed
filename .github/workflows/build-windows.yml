@@ -24,7 +24,7 @@ jobs:
     env:
       CARGO_INCREMENTAL: 0
       # Without this the built-in updater would poll zed.dev and replace Ded with Zed.
-      ZED_UPDATE_EXPLANATION: "Update Ded with: winget upgrade HenryArdern.Ded"
+      ZED_UPDATE_EXPLANATION: "Download new Ded releases from https://github.com/h-ardern/zed/releases"
     steps:
       - name: Checkout
         uses: actions/checkout@v7

@@ -41,7 +41,9 @@
     <rescap:Capability Name="unvirtualizedResources" />
   </Capabilities>
   <Applications>
-    <Application Id="Ded" Executable="Zed.exe" EntryPoint="Windows.FullTrustApplication">
+    <!-- A console execution alias (ded.exe) requires SupportsMultipleInstances;
+         Ded already forwards a second launch to the running instance itself. -->
+    <Application Id="Ded" Executable="Zed.exe" EntryPoint="Windows.FullTrustApplication" desktop4:SupportsMultipleInstances="true">
       <uap:VisualElements
         DisplayName="Ded Editor"
         Description="Ded code editor"
