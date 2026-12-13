@@ -302,38 +302,10 @@ pub fn init(client: Arc<Client>, cx: &mut App) {
     cx.set_global(GlobalAutoUpdate(Some(auto_updater)));
 }
 
-// The Store check comes first because the Store package contains the same
-// binary as the GitHub installer, which has its own explanation compiled in.
 fn update_explanation() -> Option<String> {
-    is_store_package()
-        .then(|| "Update Ded with: winget upgrade 9NTS9ZRCB3ZJ".to_string())
-        .or_else(|| option_env!("ZED_UPDATE_EXPLANATION").map(ToOwned::to_owned))
+    option_env!("ZED_UPDATE_EXPLANATION")
+        .map(ToOwned::to_owned)
         .or_else(|| env::var("ZED_UPDATE_EXPLANATION").ok())
-}
-
-/// The Microsoft Store build is the same binary as the installer build, so it
-/// can only tell that the Store manages its updates by checking at runtime
-/// whether it is running from an MSIX package.
-#[cfg(target_os = "windows")]
-fn is_store_package() -> bool {
-    use windows::Win32::Foundation::{APPMODEL_ERROR_NO_PACKAGE, ERROR_INSUFFICIENT_BUFFER};
-    use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
-
-    let mut package_full_name_length = 0;
-    let result = unsafe { GetCurrentPackageFullName(&mut package_full_name_length, None) };
-    if result == ERROR_INSUFFICIENT_BUFFER {
-        true
-    } else if result == APPMODEL_ERROR_NO_PACKAGE {
-        false
-    } else {
-        log::warn!("failed to determine whether Ded is running from a package: {result:?}");
-        false
-    }
-}
-
-#[cfg(not(target_os = "windows"))]
-fn is_store_package() -> bool {
-    false
 }
 
 pub fn check(_: &Check, window: &mut Window, cx: &mut App) {
