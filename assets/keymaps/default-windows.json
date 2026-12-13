@@ -1724,4 +1724,19 @@
       "escape": "tabular_data::ClearSelection",
     },
   },
+  {
+    // Placed last so it takes precedence over the editor's own ctrl-enter bindings.
+    "context": "DatabaseConsole > Editor",
+    "bindings": {
+      "ctrl-enter": "database_console::RunStatement",
+      "ctrl-shift-enter": "database_console::RunAll",
+    },
+  },
+  {
+    "context": "DatabaseTableEditor",
+    "bindings": {
+      "ctrl-enter": "database_table_editor::SubmitChanges",
+      "f5": "database_table_editor::RefreshData",
+    },
+  },
 ]

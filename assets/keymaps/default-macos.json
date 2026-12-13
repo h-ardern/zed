@@ -1799,4 +1799,19 @@
       "escape": "tabular_data::ClearSelection",
     },
   },
+  {
+    // Placed last so it takes precedence over the editor's own cmd-enter bindings.
+    "context": "DatabaseConsole > Editor",
+    "bindings": {
+      "cmd-enter": "database_console::RunStatement",
+      "cmd-shift-enter": "database_console::RunAll",
+    },
+  },
+  {
+    "context": "DatabaseTableEditor",
+    "bindings": {
+      "cmd-enter": "database_table_editor::SubmitChanges",
+      "f5": "database_table_editor::RefreshData",
+    },
+  },
 ]

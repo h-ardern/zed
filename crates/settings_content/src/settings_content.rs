@@ -274,6 +274,8 @@ pub struct SettingsContent {
 
     pub copilot: Option<CopilotSettingsContent>,
 
+    pub database_panel: Option<DatabasePanelSettingsContent>,
+
     pub outline_panel: Option<OutlinePanelSettingsContent>,
 
     pub project_panel: Option<ProjectPanelSettingsContent>,
@@ -407,7 +409,7 @@ fallible_options::flattened_deserialize!(SettingsContent {
         agent_servers, audio, auto_update, base_keymap, debugger, diagnostics,
         git,
         global_lsp_settings, image_viewer, markdown_preview, repl, helix_mode, hide_mouse,
-        journal, log, line_indicator_format, language_models, copilot, outline_panel, project_panel,
+        journal, log, line_indicator_format, language_models, copilot, database_panel, outline_panel, project_panel,
         node, proxy, reduce_motion, server_url, credentials_url, session, telemetry, terminal,
         title_bar, vim_mode, which_key, vim, modeline_lines, feature_flags,
         instrumentation,
@@ -1196,6 +1198,28 @@ pub enum HourFormat {
     #[default]
     Hour12,
     Hour24,
+}
+
+/// Settings for the database panel.
+#[with_fallible_options]
+#[derive(Clone, Default, Serialize, Deserialize, JsonSchema, MergeFrom, Debug, PartialEq)]
+pub struct DatabasePanelSettingsContent {
+    /// Whether to show the database panel button in the status bar.
+    ///
+    /// Default: true
+    pub button: Option<bool>,
+    /// Customize default width (in pixels) taken by the database panel.
+    ///
+    /// Default: 300
+    pub default_width: Option<PixelSetting>,
+    /// The position of the database panel.
+    ///
+    /// Default: right
+    pub dock: Option<DockSide>,
+    /// How many rows a query fetches before asking to load more.
+    ///
+    /// Default: 500
+    pub page_size: Option<u32>,
 }
 
 #[with_fallible_options]

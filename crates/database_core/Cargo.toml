@@ -1,0 +1,36 @@
+[package]
+name = "database_core"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+license = "GPL-3.0-or-later"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/database_core.rs"
+doctest = false
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+settings.workspace = true
+sqlx = { workspace = true, features = [
+    "runtime-tokio",
+    "tls-rustls-aws-lc-rs",
+    "sqlite",
+    "postgres",
+    "mysql",
+    "json",
+] }
+tiberius = { workspace = true, features = ["tds73", "rustls", "chrono"] }
+tokio = { workspace = true, features = ["net"] }
+tokio-util = { workspace = true, features = ["compat"] }
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+tokio = { workspace = true, features = ["rt"] }

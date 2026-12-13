@@ -69,6 +69,10 @@ pub struct ProjectSettingsContent {
     #[serde(default)]
     pub context_servers: HashMap<Arc<str>, ContextServerSettingsContent>,
 
+    /// Database connections shown in the database panel, keyed by name.
+    #[serde(default)]
+    pub data_sources: HashMap<Arc<str>, DataSourceSettingsContent>,
+
     /// Default timeout in seconds for context server tool calls.
     /// Can be overridden per-server in context_servers configuration.
     ///
@@ -92,7 +96,7 @@ crate::fallible_options::flattened_deserialize!(ProjectSettingsContent {
     options: {
         terminal, context_server_timeout, load_direnv, git_hosting_providers, disable_ai,
     },
-    defaults: { lsp, dap, context_servers },
+    defaults: { lsp, dap, context_servers, data_sources },
 });
 
 /// When to scan content of linked directories.
@@ -501,6 +505,65 @@ pub struct SessionSettingsContent {
     ///
     /// Default: false
     pub trust_all_worktrees: Option<bool>,
+}
+
+/// A database connection shown in the database panel.
+///
+/// Passwords are never read from settings; they are stored in the system keychain.
+#[derive(Deserialize, Serialize, Clone, PartialEq, Eq, JsonSchema, MergeFrom, Debug)]
+pub struct DataSourceSettingsContent {
+    /// Which database engine to connect to.
+    pub driver: DatabaseDriver,
+    /// Host name of the database server. Not used for SQLite.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host: Option<String>,
+    /// Port of the database server. Defaults to the engine's standard port.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<u16>,
+    /// Name of the database to connect to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub database: Option<String>,
+    /// User name to authenticate as.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user: Option<String>,
+    /// Path of the database file. Only used for SQLite; relative paths are
+    /// resolved against the first worktree.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// Whether and how to use TLS for the connection.
+    ///
+    /// Default: prefer
+    #[serde(default)]
+    pub ssl_mode: DatabaseSslMode,
+    /// Whether to refuse edits made from the results grid.
+    ///
+    /// Default: false
+    #[serde(default)]
+    pub read_only: bool,
+}
+
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, MergeFrom,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum DatabaseDriver {
+    Postgres,
+    #[serde(alias = "mariadb")]
+    Mysql,
+    Sqlite,
+    SqlServer,
+}
+
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, MergeFrom,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum DatabaseSslMode {
+    Disable,
+    #[default]
+    Prefer,
+    Require,
+    VerifyFull,
 }
 
 #[derive(Deserialize, Serialize, Clone, PartialEq, Eq, JsonSchema, MergeFrom, Debug)]
